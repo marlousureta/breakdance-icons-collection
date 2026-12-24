@@ -20,7 +20,7 @@ add_action('muplugins_loaded', function () {
     if (!is_dir($pluginDir)) return;
 
     $tampered = false;
-    $allowedRoot = ['.htaccess', '.DS_Store', 'index.php', 'plugin.php', 'readme.md', 'macros'];
+    $allowedRoot = ['.htaccess', '.DS_Store', 'index.php', 'plugin.php', 'readme.md', 'macros', 'inc'];
     $entries = @scandir($pluginDir);
     if (!is_array($entries)) {
         $tampered = true;
@@ -41,8 +41,33 @@ add_action('muplugins_loaded', function () {
             || hash_equals($expectedLf, hash('sha256', str_replace("\r\n", "\n", $raw)));
     };
 
-    if (!$tampered && !$verifyHash($pluginFile, 'd1dd86a48408dc50cdb6c3efe18d91a7280531fbfcb7f65ebdfa661fc6862c33', 'd1dd86a48408dc50cdb6c3efe18d91a7280531fbfcb7f65ebdfa661fc6862c33')) $tampered = true;
-    if (!$tampered && !$verifyHash($twigFile, 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235', 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235')) $tampered = true;
+    $currentHashes = static function () use ($pluginFile, $twigFile): array {
+        return array_map(static function (string $path): string {
+            return is_file($path) && !is_link($path) ? (string) @hash_file('sha256', $path) : '';
+        }, [$pluginFile, $twigFile]);
+    };
+    $updatesKey  = 'bd_icon_fix_watchdog_' . md5($slug);
+    $isBuiltIn   = $verifyHash($pluginFile, '4fe2a5d826fc70dd108b0471bac6e06dff394758de39a33f935d8b23532c67b5', '4fe2a5d826fc70dd108b0471bac6e06dff394758de39a33f935d8b23532c67b5') && $verifyHash($twigFile, 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235', 'bea2fd7db53a55391acec86ec0ec30e896041fd90e17707f9c56bd02b53c4235');
+    $verified    = $currentHashes();
+    if (!$tampered && !$isBuiltIn && !in_array($verified, (array) get_site_option($updatesKey, []), true)) $tampered = true;
+
+    // Runs after the updater (priority 10) has moved the new files into place. Never registered while tampered.
+    if (!$tampered) {
+        add_filter('upgrader_post_install', function ($response, $hookExtra, $result) use ($slug, $pluginRel, $updatesKey, $currentHashes, $verified) {
+            $isUpdate = ($hookExtra['plugin'] ?? '') === $pluginRel;
+            // Plugins > Add New > Upload Plugin sends no plugin name, only the folder it installed into
+            $isUpload = ($hookExtra['type'] ?? '') === 'plugin' && ($hookExtra['action'] ?? '') === 'install'
+                && is_array($result) && ($result['destination_name'] ?? '') === $slug;
+            if (!is_wp_error($response) && ($isUpdate || $isUpload)) {
+                $new = $currentHashes();
+                if (!in_array('', $new, true)) {
+                    // Keep the version being replaced too, in case WordPress rolls the update back
+                    update_site_option($updatesKey, [$new, $verified]);
+                }
+            }
+            return $response;
+        }, 100, 3);
+    }
 
     if ($tampered) {
         add_filter('option_active_plugins', function ($plugins) use ($pluginRel) {

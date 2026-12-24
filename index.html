@@ -607,9 +607,9 @@
             <span class="tag-mini tag-fill">Edit-Plugins Cap Block</span>
             <span class="tag-mini tag-fill">MU-Plugin Watchdog</span>
           </div>
-          <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-weight:600" title="Leave unchecked for air-gapped zero external requests">
-            <input id="plugEnableUpdater" type="checkbox" />
-            <span>Opt-In GitHub Updater</span>
+          <label style="display:flex;align-items:center;gap:0.4rem;cursor:pointer;font-weight:600" title="Untick for a plugin that never contacts GitHub">
+            <input id="plugEnableUpdater" type="checkbox" checked />
+            <span>Updates from GitHub</span>
           </label>
         </div>
 
@@ -624,7 +624,7 @@
           </div>
           <div>
             <label class="field-label">GitHub Repo (only if Updater enabled)</label>
-            <input id="plugRepo" type="text" class="input" value="" placeholder="your-org/breakdance-icon-fix" disabled />
+            <input id="plugRepo" type="text" class="input" value="marlousureta/breakdance-icon-fix" placeholder="your-org/breakdance-icon-fix" />
           </div>
           <div>
             <label class="field-label">Author Name &amp; URI</label>
