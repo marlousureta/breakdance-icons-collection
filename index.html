@@ -1086,19 +1086,6 @@
     });
 
     try {
-      const savedRaw = localStorage.getItem(FAV_KEY);
-      if (savedRaw) {
-        const parsed = JSON.parse(savedRaw);
-        if (Array.isArray(parsed)) {
-          state.favorites = parsed;
-          parsed.forEach((f) => {
-            if (f.fullId && f.body) state.svgCache[f.fullId] = { body: f.body, width: f.width || 24, height: f.height || 24 };
-          });
-        }
-      }
-    } catch (e) { console.warn('localStorage unavailable:', e); }
-
-    try {
       if (localStorage.getItem('bdicons_theme') === 'light') {
         state.theme = 'light';
         document.documentElement.setAttribute('data-theme', 'light');
@@ -1162,13 +1149,7 @@
       if (!body) return '';
       let inner = body;
 
-      if (state.strokeEnabled && /stroke=/i.test(inner)) {
-        if (/stroke-width="[^"]*"/i.test(inner)) {
-          inner = inner.replace(/stroke-width="[^"]*"/gi, `stroke-width="${state.strokeWidth}"`);
-        } else {
-          inner = inner.replace(/stroke="([^"]*)"/gi, `stroke="$1" stroke-width="${state.strokeWidth}"`);
-        }
-      }
+      if (state.strokeEnabled && /stroke=/i.test(inner)) inner = setStrokeWidth(inner, state.strokeWidth);
 
       ({ body: inner, width, height } = applySvgTransforms(inner, width, height, state.rotateDeg, state.flipH, state.flipV));
 
@@ -1329,12 +1310,8 @@
       });
 
       if (fmt === 'css-url') {
-        const encoded = svg
-          .replace(/"/g, "'")
-          .replace(/%/g, '%25')
-          .replace(/#/g, '%23')
-          .replace(/</g, '%3C')
-          .replace(/>/g, '%3E');
+        // Newlines, quotes and backslashes could end the CSS string and start new rules
+        const encoded = svg.replace(/[^ -~]|["%#<>\\]/gu, encodeURIComponent);
         return `background-image: url("data:image/svg+xml,${encoded}");`;
       }
 
@@ -1355,6 +1332,25 @@
     const SVG_INHERITED_ATTRS = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin',
       'stroke-miterlimit', 'stroke-dasharray', 'fill-rule', 'clip-rule', 'opacity'];
 
+    // Never edit cleaned markup as text: a pattern can match across two attributes and turn a harmless
+    // value into a live event handler. Change the parsed SVG, then serialize it with these helpers.
+    const serializeSvgBody = (svgEl) => svgEl.innerHTML.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '').trim();
+    const KEEP_COLOR = /^\s*(none|transparent|currentColor|url\()/i;
+
+    function setStrokeWidth(body, width) {
+      const doc = new DOMParser().parseFromString(
+        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">${body}</svg>`, 'image/svg+xml');
+      if (doc.querySelector('parsererror')) return body;
+      const sized = doc.querySelectorAll('[stroke-width]');
+      (sized.length ? sized : doc.querySelectorAll('[stroke]')).forEach((el) => el.setAttribute('stroke-width', width));
+      return serializeSvgBody(doc.documentElement);
+    }
+
+    // CSS can load files through url(), image() and image-set(), and a backslash can disguise them
+    function loadsExternalFile(value) {
+      return /url\(|src\(|image(-set)?\(|\\/i.test(value.replace(/url\(\s*(['"]?)#[^'")]*\1\s*\)/gi, ''));
+    }
+
     function cleanCustomSvgMarkup(rawInput, convertColors = true) {
       const trimmed = (rawInput || '').trim();
       if (!trimmed) return null;
@@ -1371,15 +1367,23 @@
         junk.forEach((n) => n.remove());
 
         svgEl.querySelectorAll('*').forEach((el) => {
-          const animatesLink = /href|^on/i.test(el.getAttribute('attributeName') || '');
+          // Any letter case: XML keeps "attributename" apart, but the browser's HTML parser does not
+          const animatesLink = Array.from(el.attributes).some((a) => a.name.toLowerCase() === 'attributename' && /href|^\s*on/i.test(a.value));
           if (!SVG_ALLOWED_TAGS.has(el.nodeName.toLowerCase()) || animatesLink) { el.remove(); return; }
           Array.from(el.attributes).forEach((attr) => {
             const aName = attr.name.toLowerCase();
             // Links may only point at ids inside the same SVG
-            if (aName.startsWith('on') || (/(^|:)href$/.test(aName) && !attr.value.trim().startsWith('#'))) {
+            if (aName.startsWith('on') || (/(^|:)href$/.test(aName) && !attr.value.trim().startsWith('#')) || loadsExternalFile(attr.value)) {
               el.removeAttribute(attr.name);
             }
           });
+          if (!convertColors) return;
+          ['fill', 'stroke'].forEach((name) => {
+            const val = el.getAttribute(name);
+            if (val && !KEEP_COLOR.test(val)) el.setAttribute(name, 'currentColor');
+          });
+          const style = el.getAttribute('style');
+          if (style) el.setAttribute('style', style.replace(/(^|[;\s])(fill|stroke)\s*:(?!\s*(?:none|transparent|currentColor|url\())[^;]+/gi, '$1$2:currentColor'));
         });
 
         let minX = 0, minY = 0, width = 24, height = 24;
@@ -1395,7 +1399,8 @@
         const root = {};
         SVG_INHERITED_ATTRS.forEach((name) => {
           const val = svgEl.getAttribute(name);
-          if (val) root[name] = val;
+          if (!val || loadsExternalFile(val)) return;
+          root[name] = convertColors && /^(fill|stroke)$/.test(name) && !KEEP_COLOR.test(val) ? 'currentColor' : val;
         });
         if (!root.fill) {
           if (root.stroke && root.stroke !== 'none') root.fill = 'none';
@@ -1404,15 +1409,9 @@
         // Undo a non-zero viewBox origin (e.g. Material Symbols use "0 -960 960 960")
         if (minX || minY) root.transform = `translate(${-minX} ${-minY})`;
 
-        let inner = svgEl.innerHTML.replace(/ xmlns="http:\/\/www\.w3\.org\/2000\/svg"/g, '').trim();
+        let inner = serializeSvgBody(svgEl);
         const gAttrs = Object.entries(root).map(([k, v]) => ` ${k}="${escapeHtml(v)}"`).join('');
         if (gAttrs) inner = `<g${gAttrs}>${inner}</g>`;
-
-        if (convertColors) {
-          inner = inner
-            .replace(/\b(fill|stroke)="(?!none|transparent|currentColor|url\()[^"]+"/gi, '$1="currentColor"')
-            .replace(/([";\s])(fill|stroke):\s*(?!none|transparent|currentColor|url\()[^;"]+/gi, '$1$2:currentColor');
-        }
 
         return { body: inner, width, height };
       } catch {
@@ -1431,6 +1430,33 @@
           `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 ${width} ${height}">${v.body}</svg>`, false);
         if (parsed && parsed.body) safe[fullId] = parsed;
       });
+      return safe;
+    }
+
+    // Icons saved by an older version may hold markup that its cleaner let through, so clean them again
+    try {
+      const savedRaw = localStorage.getItem(FAV_KEY);
+      const saved = savedRaw && JSON.parse(savedRaw);
+      if (Array.isArray(saved)) {
+        const safe = sanitizeImportedVectors(Object.fromEntries(saved.filter((f) => f?.fullId && f.body).map((f) => [f.fullId, f])));
+        state.favorites = saved.filter((f) => f && (!f.body || safe[f.fullId])).map((f) => ({ ...f, ...safe[f.fullId] }));
+        Object.assign(state.svgCache, safe);
+        if (JSON.stringify(state.favorites) !== savedRaw) saveFavoritesToStorage();
+        if (state.favorites.length < saved.length) showToast('Removed unsafe icons from Saved Kit', `${saved.length - state.favorites.length} removed`);
+      }
+    } catch (e) { console.warn('localStorage unavailable:', e); }
+
+    // Once per browser: the same for the offline icons
+    async function recheckSavedVectors(saved) {
+      const doneKey = 'bdicons_vectors_rechecked_v1';
+      try { if (localStorage.getItem(doneKey)) return saved; } catch { /* storage blocked: check every time */ }
+      const safe = sanitizeImportedVectors(saved);
+      const stored = await idbRun('vectors', 'readwrite', (s) => {
+        s.clear();
+        Object.entries(safe).forEach(([fullId, v]) => s.put({ fullId, ...v }));
+        return s.count();
+      });
+      if (stored !== undefined) try { localStorage.setItem(doneKey, '1'); } catch { /* repeats next time */ }
       return safe;
     }
 
@@ -1663,6 +1689,8 @@ final class GitHubUpdater {
     public function modifyTransient($transient) {
         if (!is_object($transient) || empty($transient->checked)) return $transient;
         if (empty($this->basename)) $this->basename = plugin_basename($this->file);
+        // Updates come from GitHub only: drop any offer from a wordpress.org plugin with the same folder name
+        unset($transient->response[$this->basename]);
         $this->getRepositoryInfo();
         if (empty($this->githubResponse)) return $transient;
         $currentVersion = isset($transient->checked[$this->basename]) ? (string) $transient->checked[$this->basename] : '0.0.0';
@@ -1762,12 +1790,13 @@ if (!defined('ABSPATH')) {
 /**
  * Plugin Name: ${name}
  * Plugin URI: ${pluginUriHeader}
+ * Update URI: ${enableUpdater ? `https://github.com/${safeRepo}` : 'false'}
  * Description: Makes Breakdance's icon color and hover color work on stroke-based SVG icons (Lucide, Tabler, Feather). Turns itself off if its files are tampered with.
  * Author: ${authorName}
  * Author URI: ${authorUri}
  * License: GPLv2+
  * Text Domain: ${slug}
- * Version: 1.2.3
+ * Version: 1.2.4
  */
 
 namespace ${ns};
@@ -1898,7 +1927,7 @@ add_action('breakdance_loaded', function () {
 /**
  * Plugin Name: ${name} — External Anti-Tamper Watchdog (MU-Plugin)
  * Description: Place in wp-content/mu-plugins/bd-icon-fix-watchdog.php (chmod 444). Verifies SHA-256 integrity of ${slug}/plugin.php & macros BEFORE WordPress loads regular plugins!
- * Version: 1.2.3
+ * Version: 1.2.4
  */
 
 if (!defined('ABSPATH')) {
@@ -1906,7 +1935,8 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-add_action('muplugins_loaded', function () {
+// Runs at once, not on a hook: on multisite, network-activated plugins load before 'muplugins_loaded'
+(static function () {
     $slug       = '${escapePhpSingleQuote(slug)}';
     $pluginRel  = $slug . '/plugin.php';
     $pluginDir  = WP_PLUGIN_DIR . DIRECTORY_SEPARATOR . $slug;
@@ -1944,6 +1974,10 @@ ${watchdogHashCheck}
             if (!is_array($plugins)) return $plugins;
             return array_values(array_diff($plugins, [$pluginRel]));
         }, 1);
+        add_filter('site_option_active_sitewide_plugins', function ($plugins) use ($pluginRel) {
+            if (is_array($plugins)) unset($plugins[$pluginRel]);
+            return $plugins;
+        }, 1);
 
         add_action('admin_notices', function () use ($slug) {
             if (current_user_can('activate_plugins')) {
@@ -1951,7 +1985,7 @@ ${watchdogHashCheck}
             }
         });
     }
-}, 1);
+})();
 `;
 
       const htaccessFile = `# Hardened Direct-Access Shield for ${name}
@@ -2075,6 +2109,7 @@ ${hardeningMd}Optional External Watchdog: place \`bd-icon-fix-watchdog.php\` int
       try {
         const data = await iconify('collections') || await getJson(`${ICON_CDN}/@iconify/collections@1/collections.json`);
         if (!data) throw new Error('Directory offline');
+        Object.values(data).forEach((set) => { set.total = Number(set.total) || 0; }); // shown as HTML, so it must be a number
         state.allCollections = data;
         document.getElementById('totalLibsBadge').textContent = Object.keys(data).length;
         renderSidebar();
@@ -3282,7 +3317,7 @@ Zero-build, offline-capable web app for copying Breakdance-normalized inline SVG
         idbLoadAllVectors(),
         idbGetAllCachedPrefixes()
       ]);
-      Object.assign(state.svgCache, savedVectors);
+      Object.assign(state.svgCache, await recheckSavedVectors(savedVectors));
       cachedCols.forEach((p) => state.cachedPrefixes.add(p));
 
       renderSidebar();
