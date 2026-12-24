@@ -7,7 +7,7 @@ The app tries two free sources, in this order:
 1. **Iconify API** (main source)
 2. **jsDelivr** (automatic backup with the same sets)
 
-Icons you have viewed or synced are saved in your browser (IndexedDB) for offline use.
+Icons you have viewed are saved in your browser (IndexedDB) for offline use.
 
 ## 1. Main source: Iconify API
 

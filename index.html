@@ -336,11 +336,6 @@
           <span>SVG Cleaner</span>
         </button>
 
-        <button id="openOfflineBtn" class="btn btn-emerald" title="Sync libraries for offline use or export GitHub repo ZIP">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Offline &amp; GitHub</span>
-        </button>
-
         <button id="openPluginBtn" class="btn btn-amber" title="Download hardened breakdance-icon-fix WordPress plugin ZIP & MU-Watchdog">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>Plugin ZIP</span>
@@ -371,7 +366,7 @@
             <span>Icon Libraries</span>
             <span id="totalLibsBadge" class="badge-count">12</span>
           </div>
-          <button id="closeSidebarBtn" class="btn btn-icon mobile-menu-btn" style="padding:0.3rem">
+          <button id="closeSidebarBtn" aria-label="Close Icon Libraries" class="btn btn-icon mobile-menu-btn" style="padding:0.3rem">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
@@ -635,11 +630,11 @@
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem">
           <div id="pluginFileTabs" class="preset-pills">
             <button data-pfile="plugin.php" class="preset-pill active">plugin.php</button>
-            <button data-pfile="mu-watchdog.php" class="preset-pill">mu-plugins/watchdog.php ★</button>
+            <button data-pfile="mu-watchdog.php" class="preset-pill">bd-icon-fix-watchdog.php ★</button>
             <button data-pfile="macros/atom-v1-icon-css.twig" class="preset-pill">macros/atom-v1-icon-css.twig</button>
             <button data-pfile=".htaccess" class="preset-pill">.htaccess</button>
             <button data-pfile="inc/updater.php" class="preset-pill">inc/updater.php</button>
-            <button data-pfile="readme.md" class="preset-pill">readme.md (chmod)</button>
+            <button data-pfile="readme.md" class="preset-pill">readme.md</button>
           </div>
           <button id="copyActivePluginFileBtn" class="btn" style="font-size:0.72rem;padding:0.35rem 0.7rem">Copy Current File</button>
         </div>
@@ -664,48 +659,7 @@
     </div>
   </div>
 
-  <!-- 4. OFFLINE PACK SYNC & GITHUB PAGES EXPORT MODAL -->
-  <div id="offlineModal" class="backdrop hidden">
-    <div role="dialog" aria-modal="true" aria-label="Offline packs and GitHub export" class="modal" onclick="event.stopPropagation()">
-      <div class="modal-head">
-        <div>
-          <h3 style="font-size:1rem;font-weight:700">Offline Icon Packs &amp; GitHub Repository Export</h3>
-          <p style="font-size:0.74rem;color:var(--text-muted)">Cache entire Iconify collections in IndexedDB for 100% offline use or export a ready-to-push GitHub repo</p>
-        </div>
-        <button class="btn btn-icon" data-close-modal="1" aria-label="Close">✕</button>
-      </div>
-      <div class="modal-body">
-        <div style="padding:0.9rem 1rem;border-radius:0.85rem;border:1px solid var(--border);background:var(--bg-app);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem">
-          <div>
-            <div style="font-weight:700;font-size:0.86rem">Ready for GitHub Pages Deployment</div>
-            <div style="font-size:0.74rem;color:var(--text-muted);margin-top:0.15rem">Downloads a single <code>.zip</code> with <code>index.html</code>, <code>.nojekyll</code>, <code>README.md</code>, hardened plugin <code>.zip</code>, and MU-Watchdog.</div>
-          </div>
-          <button id="downloadGithubBundleBtn" class="btn btn-primary">Download GitHub Repo .ZIP</button>
-        </div>
-
-        <div>
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem">
-            <span class="field-label" style="margin:0">One-Click Offline Library Caching (IndexedDB + Built-In Starter Icons)</span>
-            <span id="offlineStorageStat" class="mono" style="font-size:0.71rem;color:var(--emerald)">Built-in Starter Active</span>
-          </div>
-          <div id="offlinePackList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:0.55rem;max-height:260px;overflow-y:auto"></div>
-        </div>
-
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;padding-top:0.35rem;border-top:1px solid var(--border)">
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-            <button id="exportOfflineJsonBtn" class="btn">Export Cached Packs (.JSON)</button>
-            <label class="btn" style="cursor:pointer">
-              <span>Import Pack (.JSON)</span>
-              <input id="importOfflineJsonInput" type="file" accept=".json" class="hidden" />
-            </label>
-          </div>
-          <span style="font-size:0.72rem;color:var(--text-dim)">Works via <code>file://</code> or any static host</span>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 5. SAVED ICON KIT DRAWER -->
+  <!-- 4. SAVED ICON KIT DRAWER -->
   <div id="savedDrawerBackdrop" class="backdrop drawer-mode hidden">
     <div role="dialog" aria-modal="true" aria-label="Saved icon kit" class="drawer" onclick="event.stopPropagation()">
       <div class="modal-head">
@@ -741,15 +695,6 @@
   </div>
 
   <script>
-    // Capture clean pristine HTML snapshot at boot for GitHub Pages repo export
-    // (drops scripts injected by hosts such as Gemini Canvas or browser extensions)
-    const PRISTINE_INDEX_HTML = (() => {
-      document.currentScript.setAttribute('data-app', '');
-      const root = document.documentElement.cloneNode(true);
-      root.querySelectorAll('script:not([data-app])').forEach((s) => s.remove());
-      return '<!DOCTYPE html>\n' + root.outerHTML;
-    })();
-
     const escapeHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
     /**
@@ -1058,7 +1003,6 @@
       globalResults: [],
       visibleCount: PAGE_SIZE,
       svgCache: {},
-      syncingPrefix: null,
 
       previewSize: 26,
       strokeEnabled: false,
@@ -2532,7 +2476,7 @@ ${hardeningMd}Optional External Watchdog: place \`bd-icon-fix-watchdog.php\` int
           <div style="font-weight:700;color:var(--text-main)">${loadFailed ? 'Could not load this icon set' : 'No matching icons found'}</div>
           <div style="font-size:0.78rem;max-width:400px">
             ${!navigator.onLine
-              ? 'You are currently offline. Try searching cached icons (e.g. "arrow", "check", "sparkles") or sync full sets when back online.'
+              ? 'You are currently offline. Try searching cached icons (e.g. "arrow", "check", "sparkles"), or reconnect to load more sets.'
               : loadFailed
               ? 'Check your connection, then select the set again.'
               : 'Try another keyword or switch to All Sets search.'}
@@ -2791,10 +2735,10 @@ ${hardeningMd}Optional External Watchdog: place \`bd-icon-fix-watchdog.php\` int
 
     /**
      * =========================================================================
-     * 11. MODALS: INSPECTOR, CLEANER, PLUGIN BUILDER & OFFLINE/GITHUB SYNC
+     * 11. MODALS: INSPECTOR, CLEANER, PLUGIN BUILDER & SAVED KIT
      * =========================================================================
      */
-    const MODAL_IDS = ['inspectorModal', 'cleanerModal', 'pluginModal', 'offlineModal', 'savedDrawerBackdrop'];
+    const MODAL_IDS = ['inspectorModal', 'cleanerModal', 'pluginModal', 'savedDrawerBackdrop'];
     let modalOpener = null;
     function openModal(id) {
       modalOpener = document.activeElement;
@@ -2882,109 +2826,6 @@ ${hardeningMd}Optional External Watchdog: place \`bd-icon-fix-watchdog.php\` int
         generated.files[state.activePluginFile] || generated.files['plugin.php'];
     }
 
-    async function syncFullLibraryOffline(prefix, btnEl) {
-      if (!navigator.onLine) {
-        showToast('Offline', 'Connect to the internet once to download this full pack');
-        return;
-      }
-      if (state.syncingPrefix) return;
-      state.syncingPrefix = prefix;
-      const origText = btnEl.textContent;
-      btnEl.textContent = 'Syncing...';
-      btnEl.disabled = true;
-
-      try {
-        const col = await fetchCollection(prefix);
-        if (!col) throw new Error('Collection fetch failed');
-        const { categories, names: allNames } = col;
-
-        // 600 not-yet-cached icons per click: keeps 9k sets responsive and under Iconify's rate limit
-        const names = allNames.filter((n) => !state.svgCache[`${prefix}:${n}`]).slice(0, 600);
-        const title = col.title || prefix;
-        await idbSaveCollection(prefix, { title, categories, iconNames: allNames });
-
-        const batchVectors = {};
-        for (let i = 0; i < names.length; i += 60) {
-          const chunk = names.slice(i, i + 60);
-          btnEl.textContent = `${Math.min(i + chunk.length, names.length)}/${names.length}`;
-          const found = await fetchVectors(prefix, chunk);
-          if (!found) break; // usually 429: keep what we have, next click resumes
-          Object.assign(batchVectors, found);
-        }
-
-        await idbSaveVectors(batchVectors);
-        state.cachedPrefixes.add(prefix);
-        const have = allNames.filter((n) => state.svgCache[`${prefix}:${n}`]).length;
-        showToast(
-          `${title}: ${have.toLocaleString()} of ${allNames.length.toLocaleString()} icons offline`,
-          have < allNames.length ? 'Click Sync More to fetch the next batch' : 'Full set available offline'
-        );
-        renderSidebar();
-        renderOfflinePackModal();
-        if (state.activePrefix === prefix) loadCollection(prefix);
-      } catch (err) {
-        console.error(err);
-        showToast('Sync interrupted', 'Please check connection and try again');
-        btnEl.textContent = origText;
-        btnEl.disabled = false;
-      } finally {
-        state.syncingPrefix = null;
-      }
-    }
-
-    function renderOfflinePackModal() {
-      const totalCachedVectors = Object.keys(state.svgCache).length;
-      document.getElementById('offlineStorageStat').textContent =
-        `${totalCachedVectors.toLocaleString()} vectors cached offline`;
-
-      const listEl = document.getElementById('offlinePackList');
-      listEl.innerHTML = '';
-
-      FEATURED_LIBRARIES.forEach((lib) => {
-        const count = Object.keys(state.svgCache).filter((k) => k.startsWith(lib.prefix + ':')).length;
-        const card = document.createElement('div');
-        card.style.cssText = 'padding:0.65rem 0.8rem;border-radius:0.75rem;border:1px solid var(--border);background:var(--bg-card);display:flex;align-items:center;justify-content:space-between;gap:0.5rem';
-        card.innerHTML = `
-          <div style="min-width:0">
-            <div style="font-size:0.79rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${lib.name}</div>
-            <div class="mono" style="font-size:0.68rem;color:var(--text-dim)">${count} cached</div>
-          </div>
-          <button class="btn ${count >= 50 ? 'btn-emerald' : ''}" style="padding:0.32rem 0.6rem;font-size:0.71rem">
-            ${count >= 50 ? 'Sync More' : 'Sync Pack'}
-          </button>
-        `;
-        const syncBtn = card.querySelector('button');
-        syncBtn.onclick = () => syncFullLibraryOffline(lib.prefix, syncBtn);
-        listEl.appendChild(card);
-      });
-    }
-
-    async function downloadGithubPagesRepoZip() {
-      const pluginBuild = buildCompanionPluginZipBlob();
-      const pluginBytes = new Uint8Array(await pluginBuild.blob.arrayBuffer());
-
-      const repoReadme = `# BDIcons — Standalone Breakdance Icon Library & Element JSON Builder
-
-Zero-build, offline-capable web app for copying Breakdance-normalized inline SVGs (\`width="1em" height="1em"\` + \`currentColor\`) and native Breakdance Element JSON payloads (\`Cmd/Ctrl + V\` directly onto the Breakdance canvas).
-
-## Quick Deploy to GitHub Pages
-1. Push \`index.html\` and \`.nojekyll\` to a GitHub repository.
-2. Go to **Settings → Pages → Build and deployment** and deploy from your \`main\` branch root (\`/\`).
-3. Includes \`${pluginBuild.slug}.zip\` and \`bd-icon-fix-watchdog.php\` for stroke-based hover color support inside Breakdance.
-`;
-
-      const entries = [
-        { path: 'index.html', content: PRISTINE_INDEX_HTML },
-        { path: '.nojekyll', content: '' },
-        { path: 'README.md', content: repoReadme },
-        { path: `${pluginBuild.slug}.zip`, content: pluginBytes },
-        { path: 'bd-icon-fix-watchdog.php', content: pluginBuild.muWatchdog }
-      ];
-
-      triggerBlobDownload(buildZipBlob(entries), 'bdicons-github-repo.zip');
-      showToast('Downloaded GitHub Repo .ZIP!', 'Includes index.html, .nojekyll, README & hardened plugin');
-    }
-
     /**
      * =========================================================================
      * 12. EVENT LISTENERS & INITIALIZATION
@@ -3023,10 +2864,6 @@ Zero-build, offline-capable web app for copying Breakdance-normalized inline SVG
             '<svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5z" stroke="#FF5733" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="#FF5733" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
         }
         updateCleanerPreview();
-      };
-      document.getElementById('openOfflineBtn').onclick = () => {
-        openModal('offlineModal');
-        renderOfflinePackModal();
       };
       const openPlug = () => {
         openModal('pluginModal');
@@ -3236,38 +3073,6 @@ Zero-build, offline-capable web app for copying Breakdance-normalized inline SVG
         const { slug, blob } = buildCompanionPluginZipBlob();
         triggerBlobDownload(blob, `${slug}.zip`);
         showToast(`Downloaded ${slug}.zip!`, 'Upload in WordPress → Plugins → Add New → Upload Plugin');
-      };
-
-      // Offline & GitHub Modal controls
-      document.getElementById('downloadGithubBundleBtn').onclick = downloadGithubPagesRepoZip;
-      document.getElementById('exportOfflineJsonBtn').onclick = () => {
-        const payload = JSON.stringify({ exportedAt: Date.now(), vectors: state.svgCache });
-        triggerBlobDownload(new Blob([payload], { type: 'application/json' }), 'bdicons-offline-cache.json');
-        showToast('Exported Offline Vector Cache (.JSON)');
-      };
-      document.getElementById('importOfflineJsonInput').onchange = (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        e.target.value = ''; // allow re-importing the same file
-        const reader = new FileReader();
-        reader.onload = async (ev) => {
-          try {
-            const parsed = JSON.parse(String(ev.target.result || '{}'));
-            if (parsed && parsed.vectors && typeof parsed.vectors === 'object') {
-              const vectors = sanitizeImportedVectors(parsed.vectors);
-              Object.assign(state.svgCache, vectors);
-              await idbSaveVectors(vectors);
-              renderOfflinePackModal();
-              renderGrid(false);
-              showToast('Imported Offline Cache!', `${Object.keys(vectors).length} vectors loaded`);
-            } else {
-              showToast('Invalid JSON Pack File');
-            }
-          } catch {
-            showToast('Invalid JSON Pack File');
-          }
-        };
-        reader.readAsText(file);
       };
 
       // Saved Kit Drawer controls
