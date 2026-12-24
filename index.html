@@ -339,6 +339,7 @@
         <button id="openPluginBtn" class="btn btn-amber" title="Download hardened breakdance-icon-fix WordPress plugin ZIP & MU-Watchdog">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span>Plugin ZIP</span>
+          <span class="badge-count" data-plugin-version></span>
         </button>
 
         <button id="openSavedBtn" class="btn" title="Open Saved Icon Kit">
@@ -588,7 +589,7 @@
     <div role="dialog" aria-modal="true" aria-label="Plugin builder" class="modal" style="max-width:900px" onclick="event.stopPropagation()">
       <div class="modal-head">
         <div>
-          <h3 style="font-size:1rem;font-weight:700">Anti-Tamper Breakdance Stroke-Icon Fix Plugin Builder (.ZIP)</h3>
+          <h3 style="font-size:1rem;font-weight:700">Anti-Tamper Breakdance Stroke-Icon Fix Plugin Builder (.ZIP) <span class="badge-count" data-plugin-version></span></h3>
           <p style="font-size:0.74rem;color:var(--text-muted)">SHA-256 file lock • Root+subdir web-shell block • WP Plugin Editor lock • External MU-Plugin Watchdog</p>
         </div>
         <button class="btn btn-icon" data-close-modal="1" aria-label="Close">✕</button>
@@ -979,6 +980,7 @@
     const PAGE_SIZE = 64;
     const FAV_KEY = 'bdicons_favorites_standalone_v1';
     const SWATCHES = ['#818cf8', '#34d399', '#f472b6', '#fbbf24', '#38bdf8'];
+    const PLUGIN_VERSION = '1.2.6'; // used in the plugin, the watchdog and the labels
     const PRESET_LIST = [
       { id: 'icon', label: 'Icon (Plain)' },
       { id: 'icon-solid', label: 'Solid Badge' },
@@ -1789,7 +1791,7 @@ if (!defined('ABSPATH')) {
  * Author URI: ${authorUri}
  * License: GPLv2+
  * Text Domain: ${slug}
- * Version: 1.2.6
+ * Version: ${PLUGIN_VERSION}
  */
 
 namespace ${ns};
@@ -1920,7 +1922,7 @@ add_action('breakdance_loaded', function () {
 /**
  * Plugin Name: ${name} — External Anti-Tamper Watchdog (MU-Plugin)
  * Description: Place in wp-content/mu-plugins/bd-icon-fix-watchdog.php (chmod 444). Verifies SHA-256 integrity of ${slug}/plugin.php & macros BEFORE WordPress loads regular plugins!
- * Version: 1.2.6
+ * Version: ${PLUGIN_VERSION}
  */
 
 if (!defined('ABSPATH')) {
@@ -2881,6 +2883,8 @@ ${hardeningMd}Optional External Watchdog: place \`bd-icon-fix-watchdog.php\` int
      * =========================================================================
      */
     function bindEvents() {
+      document.querySelectorAll('[data-plugin-version]').forEach((el) => { el.textContent = `v${PLUGIN_VERSION}`; });
+
       // Close modal buttons & backdrop clicks
       document.querySelectorAll('[data-close-modal]').forEach((btn) => {
         btn.onclick = closeAllModals;
